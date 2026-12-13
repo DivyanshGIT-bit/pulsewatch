@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pulsewatch-simulator"
+version = "0.1.0"
+description = "Async traffic and fault-injection simulator for PulseWatch"
+requires-python = ">=3.12"
+dependencies = [
+    "httpx>=0.28.0,<1.0.0",
+]
+
+[tool.setuptools]
+py-modules = ["main", "scenarios"]

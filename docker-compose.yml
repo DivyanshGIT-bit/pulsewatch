@@ -53,5 +53,16 @@ services:
       - ./frontend:/app
       - /app/node_modules
 
+  simulator:
+    build:
+      context: ./simulator
+      dockerfile: Dockerfile
+    container_name: pulsewatch-simulator
+    profiles: ["simulator"]
+    depends_on:
+      - backend
+    environment:
+      SIMULATOR_BASE_URL: http://backend:8000
+
 volumes:
   pulsewatch_pgdata:
