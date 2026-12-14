@@ -18,6 +18,7 @@ import type {
 interface EventsPageProps {
   timeWindow: TimeWindow;
   initialSourceId?: string;
+  liveTick?: number;
 }
 
 const WINDOW_MINUTES: Record<TimeWindow, number> = {
@@ -37,7 +38,11 @@ function statusRangeBounds(range: StatusRange): {
   return {};
 }
 
-export function EventsPage({ timeWindow, initialSourceId = "" }: EventsPageProps) {
+export function EventsPage({
+  timeWindow,
+  initialSourceId = "",
+  liveTick = 0,
+}: EventsPageProps) {
   const [sources, setSources] = useState<Source[]>([]);
   const [events, setEvents] = useState<EventLog[]>([]);
   const [total, setTotal] = useState(0);
@@ -129,11 +134,12 @@ export function EventsPage({ timeWindow, initialSourceId = "" }: EventsPageProps
   }, [filters, limit, offset, timeWindow]);
 
   useEffect(() => {
+    const delay = liveTick === 0 ? 150 : 400;
     const timer = window.setTimeout(() => {
       void loadEvents();
-    }, 150);
+    }, delay);
     return () => window.clearTimeout(timer);
-  }, [loadEvents]);
+  }, [loadEvents, liveTick]);
 
   const handleFilterChange = (next: EventFilterState) => {
     setFilters(next);

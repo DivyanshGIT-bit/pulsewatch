@@ -68,3 +68,15 @@ class EventListResponse(BaseModel):
     total: int
     limit: int
     offset: int
+
+
+class EventReplayResult(BaseModel):
+    """Outcome of replaying a stored event against its source target_url."""
+
+    event_id: uuid.UUID
+    target_url: str
+    status_code: int | None = None
+    latency_ms: int
+    response_body_preview: str | None = None
+    error_message: str | None = None
+    replayed_at: datetime

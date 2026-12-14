@@ -6,4 +6,11 @@ export {
   listSources,
   updateSource,
 } from "./sources";
-export { getEvent, listEvents } from "./events";
+export { getEvent, listEvents, replayEvent } from "./events";
+export { getOverviewMetrics, getTimeseriesMetrics } from "./metrics";
+export {
+  evaluateIncidents,
+  getIncident,
+  listIncidents,
+  updateIncident,
+} from "./incidents";

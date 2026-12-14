@@ -9,7 +9,7 @@ class Settings(BaseSettings):
     app_env: str = "development"
     database_url: str = "postgresql+asyncpg://pulsewatch:pulsewatch_dev@localhost:5432/pulsewatch"
     cors_origins: str = "http://localhost:5173"
-    evaluator_interval_seconds: int = 30
+    evaluator_interval_seconds: int = 15
     evaluator_window_minutes: int = 5
 
     model_config = SettingsConfigDict(

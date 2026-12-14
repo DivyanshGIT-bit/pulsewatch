@@ -9,6 +9,7 @@ import type { NavPage } from "../../types/api";
 
 interface SidebarProps {
   activePage: NavPage;
+  openIncidentsCount: number;
   onNavigate: (page: NavPage) => void;
 }
 
@@ -16,17 +17,20 @@ interface NavItem {
   id: NavPage;
   label: string;
   icon: typeof LayoutDashboard;
-  badge?: string;
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { id: "overview", label: "Overview", icon: LayoutDashboard, badge: "P2" },
+  { id: "overview", label: "Overview", icon: LayoutDashboard },
   { id: "events", label: "Events", icon: Activity },
-  { id: "incidents", label: "Incidents", icon: AlertTriangle, badge: "P2" },
+  { id: "incidents", label: "Incidents", icon: AlertTriangle },
   { id: "sources", label: "Sources", icon: Database },
 ];
 
-export function Sidebar({ activePage, onNavigate }: SidebarProps) {
+export function Sidebar({
+  activePage,
+  openIncidentsCount,
+  onNavigate,
+}: SidebarProps) {
   return (
     <aside className="w-60 shrink-0 border-r border-slate-800/80 bg-slate-950 flex flex-col">
       <div className="h-14 px-4 flex items-center gap-2.5 border-b border-slate-800/80">
@@ -38,7 +42,7 @@ export function Sidebar({ activePage, onNavigate }: SidebarProps) {
             PulseWatch
           </div>
           <div className="text-[11px] font-mono text-slate-500">
-            v0.1 · Phase 1
+            v0.2 · Observability
           </div>
         </div>
       </div>
@@ -47,6 +51,8 @@ export function Sidebar({ activePage, onNavigate }: SidebarProps) {
         {NAV_ITEMS.map((item) => {
           const Icon = item.icon;
           const isActive = activePage === item.id;
+          const showIncidentCount =
+            item.id === "incidents" && openIncidentsCount > 0;
           return (
             <button
               key={item.id}
@@ -66,9 +72,9 @@ export function Sidebar({ activePage, onNavigate }: SidebarProps) {
                 />
                 <span>{item.label}</span>
               </span>
-              {item.badge ? (
-                <span className="text-[10px] font-mono uppercase px-1.5 py-0.5 rounded bg-slate-800 text-slate-400 border border-slate-700/70">
-                  {item.badge}
+              {showIncidentCount ? (
+                <span className="text-[11px] font-mono px-1.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/35">
+                  {openIncidentsCount}
                 </span>
               ) : null}
             </button>
@@ -80,7 +86,7 @@ export function Sidebar({ activePage, onNavigate }: SidebarProps) {
         <div className="rounded-lg bg-slate-900/70 border border-slate-800 p-3 text-xs text-slate-400 space-y-1">
           <div className="font-medium text-slate-300">Telemetry Console</div>
           <p className="text-[11px] leading-relaxed text-slate-500">
-            Inspect webhook deliveries, payloads, and configure alert thresholds.
+            Monitor p95 latency, inspect webhook payloads, triage incidents, and replay events.
           </p>
         </div>
       </div>

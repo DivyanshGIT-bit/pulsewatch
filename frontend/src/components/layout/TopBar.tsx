@@ -6,6 +6,7 @@ import type { NavPage, TimeWindow } from "../../types/api";
 interface TopBarProps {
   activePage: NavPage;
   timeWindow: TimeWindow;
+  streamConnected: boolean;
   onTimeWindowChange: (window: TimeWindow) => void;
 }
 
@@ -26,6 +27,7 @@ type HealthState =
 export function TopBar({
   activePage,
   timeWindow,
+  streamConnected,
   onTimeWindowChange,
 }: TopBarProps) {
   const [health, setHealth] = useState<HealthState>({ status: "checking" });
@@ -64,6 +66,26 @@ export function TopBar({
       </div>
 
       <div className="flex items-center gap-3">
+        <div
+          title={
+            streamConnected
+              ? "SSE live stream connected"
+              : "SSE stream reconnecting"
+          }
+          className={`inline-flex items-center gap-1.5 rounded-lg border px-2.5 py-1.5 text-[11px] font-mono ${
+            streamConnected
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-300"
+              : "border-slate-800 bg-slate-900 text-slate-500"
+          }`}
+        >
+          <span
+            className={`h-1.5 w-1.5 rounded-full ${
+              streamConnected ? "bg-emerald-400 animate-pulse" : "bg-slate-600"
+            }`}
+          />
+          {streamConnected ? "SSE Live" : "SSE Offline"}
+        </div>
+
         <div
           className="inline-flex items-center rounded-lg border border-slate-800 bg-slate-900 p-0.5"
           role="group"

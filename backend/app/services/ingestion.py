@@ -6,6 +6,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.models.event_log import EventLog
 from app.models.source import Source
 from app.schemas.event_log import EventIngest
+from app.services.broadcaster import broadcaster
 
 
 class SourceNotFoundError(Exception):
@@ -21,7 +22,7 @@ async def ingest_event(
     source_key: str,
     data: EventIngest,
 ) -> EventLog:
-    """Validate source_key, persist an EventLog row, and return the created record."""
+    """Validate source_key, persist an EventLog row, and broadcast it to SSE subscribers."""
     result = await db.execute(select(Source).where(Source.source_key == source_key))
     source = result.scalar_one_or_none()
     if source is None:
@@ -40,4 +41,19 @@ async def ingest_event(
     db.add(event)
     await db.commit()
     await db.refresh(event)
+
+    await broadcaster.publish(
+        "event_ingested",
+        {
+            "id": str(event.id),
+            "source_id": str(event.source_id),
+            "source_name": source.name,
+            "method": event.method,
+            "path": event.path,
+            "status_code": event.status_code,
+            "latency_ms": event.latency_ms,
+            "error_message": event.error_message,
+            "created_at": event.created_at.isoformat(),
+        },
+    )
     return event

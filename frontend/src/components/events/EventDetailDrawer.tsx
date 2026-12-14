@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
-import { AlertTriangle, Check, Copy, X } from "lucide-react";
-import { getEvent } from "../../api/events";
-import type { EventLog, Source } from "../../types/api";
+import { AlertTriangle, Check, Copy, RotateCw, Send, X } from "lucide-react";
+import { getEvent, replayEvent } from "../../api/events";
+import type { EventLog, EventReplayResult, Source } from "../../types/api";
 
 interface EventDetailDrawerProps {
   event: EventLog | null;
@@ -28,9 +28,17 @@ export function EventDetailDrawer({
   const [detailedEvent, setDetailedEvent] = useState<EventLog | null>(event);
   const [loadingDetail, setLoadingDetail] = useState(false);
   const [copiedSection, setCopiedSection] = useState<string | null>(null);
+  const [replaying, setReplaying] = useState(false);
+  const [replayResult, setReplayResult] = useState<EventReplayResult | null>(
+    null
+  );
+  const [replayError, setReplayError] = useState<string | null>(null);
 
   useEffect(() => {
     setDetailedEvent(event);
+    setReplayResult(null);
+    setReplayError(null);
+    setReplaying(false);
     if (!event) return;
 
     let cancelled = false;
@@ -71,6 +79,22 @@ export function EventDetailDrawer({
       }, 1800);
     } catch {
       // Clipboard API unavailable
+    }
+  };
+
+  const handleReplay = async () => {
+    setReplaying(true);
+    setReplayError(null);
+    try {
+      const result = await replayEvent(detailedEvent.id);
+      setReplayResult(result);
+    } catch (err) {
+      setReplayResult(null);
+      setReplayError(
+        err instanceof Error ? err.message : "Failed to replay webhook event"
+      );
+    } finally {
+      setReplaying(false);
     }
   };
 
@@ -117,17 +141,90 @@ export function EventDetailDrawer({
             </div>
           </div>
 
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1.5 text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors"
-            aria-label="Close event drawer"
-          >
-            <X className="h-4 w-4" />
-          </button>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => void handleReplay()}
+              disabled={replaying}
+              title={
+                source?.target_url
+                  ? `Replay to ${source.target_url}`
+                  : "Replay webhook to configured target_url"
+              }
+              className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-60 px-3 py-1.5 text-xs font-medium text-white transition-colors"
+            >
+              {replaying ? (
+                <RotateCw className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <Send className="h-3.5 w-3.5" />
+              )}
+              {replaying ? "Replaying..." : "Replay Webhook"}
+            </button>
+
+            <button
+              type="button"
+              onClick={onClose}
+              className="rounded-lg p-1.5 text-slate-400 hover:text-slate-100 hover:bg-slate-800 transition-colors"
+              aria-label="Close event drawer"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
         </div>
 
         <div className="flex-1 overflow-y-auto p-6 space-y-6">
+          {replayError ? (
+            <div className="rounded-xl border border-rose-500/40 bg-rose-500/10 p-4 space-y-1">
+              <div className="text-xs font-semibold text-rose-300">
+                Replay Unavailable
+              </div>
+              <p className="text-xs text-rose-200">{replayError}</p>
+            </div>
+          ) : null}
+
+          {replayResult ? (
+            <div className="rounded-xl border border-slate-700 bg-slate-900/90 p-4 space-y-3">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <div className="text-xs font-semibold text-slate-200">
+                  Replay Result
+                </div>
+                <div className="flex items-center gap-2 font-mono text-xs">
+                  <span
+                    className={`rounded border px-2 py-0.5 font-semibold ${
+                      replayResult.status_code !== null &&
+                      replayResult.status_code < 400
+                        ? "border-emerald-500/35 bg-emerald-500/15 text-emerald-300"
+                        : "border-rose-500/35 bg-rose-500/15 text-rose-300"
+                    }`}
+                  >
+                    {replayResult.status_code !== null
+                      ? `HTTP ${replayResult.status_code}`
+                      : "Request Failed"}
+                  </span>
+                  <span className="text-slate-300">
+                    {replayResult.latency_ms} ms
+                  </span>
+                </div>
+              </div>
+
+              <div className="text-[11px] font-mono text-slate-400 break-all">
+                Target: {replayResult.target_url}
+              </div>
+
+              {replayResult.error_message ? (
+                <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-3 py-2 font-mono text-xs text-rose-200">
+                  {replayResult.error_message}
+                </div>
+              ) : null}
+
+              {replayResult.response_body_preview ? (
+                <pre className="rounded-lg border border-slate-800 bg-slate-950 p-3 text-[11px] font-mono text-slate-300 overflow-x-auto max-h-40">
+                  {replayResult.response_body_preview}
+                </pre>
+              ) : null}
+            </div>
+          ) : null}
+
           <div className="grid grid-cols-2 gap-3 rounded-xl border border-slate-800 bg-slate-900/60 p-4 text-xs">
             <div>
               <div className="text-slate-500 mb-0.5">Event ID</div>

@@ -2,6 +2,7 @@ import type {
   EventListResponse,
   EventLog,
   EventQueryParams,
+  EventReplayResult,
 } from "../types/api";
 import { apiFetch, buildQueryString } from "./client";
 
@@ -25,4 +26,11 @@ export function listEvents(
 
 export function getEvent(eventId: string): Promise<EventLog> {
   return apiFetch<EventLog>(`/api/v1/events/${encodeURIComponent(eventId)}`);
+}
+
+export function replayEvent(eventId: string): Promise<EventReplayResult> {
+  return apiFetch<EventReplayResult>(
+    `/api/v1/events/${encodeURIComponent(eventId)}/replay`,
+    { method: "POST" }
+  );
 }

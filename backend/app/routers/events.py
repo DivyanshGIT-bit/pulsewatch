@@ -7,7 +7,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database import get_db
 from app.models.event_log import EventLog
-from app.schemas.event_log import EventListResponse, EventRead
+from app.schemas.event_log import EventListResponse, EventRead, EventReplayResult
+from app.services.replay_service import (
+    EventNotFoundError,
+    ReplayTargetMissingError,
+    replay_event,
+)
 
 router = APIRouter(prefix="/api/v1/events", tags=["events"])
 
@@ -92,3 +97,23 @@ async def get_event(
             detail="Event not found",
         )
     return event
+
+
+@router.post("/{event_id}/replay", response_model=EventReplayResult)
+async def replay_event_endpoint(
+    event_id: uuid.UUID,
+    db: AsyncSession = Depends(get_db),
+) -> EventReplayResult:
+    """Replay a captured event against its source's configured target_url."""
+    try:
+        return await replay_event(db, event_id)
+    except EventNotFoundError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_404_NOT_FOUND,
+            detail=str(exc),
+        ) from exc
+    except ReplayTargetMissingError as exc:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=str(exc),
+        ) from exc
